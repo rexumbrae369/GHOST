@@ -1,0 +1,11 @@
+[package]
+name = "ghost-cli"
+version = "0.1.0"
+edition = "2021"
+
+[[bin]]
+name = "ghost"
+path = "src/main.rs"
+
+[dependencies]
+ghost-core = { path = "../ghost-core" }

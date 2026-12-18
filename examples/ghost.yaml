@@ -1,0 +1,4 @@
+workspace_root: workspace
+provider: mock
+approval_mode: on-risk
+shell_enabled: false

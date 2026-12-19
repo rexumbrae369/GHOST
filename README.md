@@ -145,7 +145,7 @@ Read [SECURITY.md](SECURITY.md) and [docs/security.md](docs/security.md).
 
 ## Community
 
-Use  for design and support. Report vulnerabilities to security@ghost.tools. Maintainers decide by consensus; disputed changes use a recorded vote.
+Contact me at linkedin for suggestions and talks ...
 
 ## License
 

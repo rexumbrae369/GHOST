@@ -1,0 +1,19 @@
+services:
+  gateway:
+    build: .
+    environment:
+      GHOST_GATEWAY_ADDR: ":8080"
+    ports:
+      - "8080:8080"
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/ghost", "--version"]
+      interval: 10s
+      timeout: 3s
+      retries: 3

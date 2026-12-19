@@ -1,0 +1,25 @@
+[workspace]
+members = [
+  "crates/ghost-core",
+  "crates/ghost-sandbox",
+  "crates/ghost-ipc",
+  "crates/ghost-cli",
+  "crates/ghost-observability",
+]
+resolver = "2"
+
+[workspace.package]
+version = "0.4.2"
+edition = "2021"
+rust-version = "1.78"
+license = "Apache-2.0"
+repository = "https://github.com/ghost-tools/ghost"
+
+[workspace.dependencies]
+serde = { version = "1.0.203", features = ["derive"] }
+serde_json = "1.0.117"
+sha2 = "0.10.8"
+thiserror = "1.0.61"
+schemars = { version = "0.8.21", features = ["derive"] }
+proptest = "1.5.0"
+criterion = { version = "0.5.1", features = ["html_reports"] }

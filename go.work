@@ -1,0 +1,8 @@
+go 1.22.4
+
+use (
+    ./services/ghost-gateway
+    ./services/ghost-providers
+    ./services/ghost-admin
+    ./services/ghost-operator
+)

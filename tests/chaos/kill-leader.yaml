@@ -1,0 +1,8 @@
+apiVersion: chaos-mesh.org/v1alpha1
+kind: PodChaos
+metadata: { name: ghost-kill-leader, namespace: ghost-system }
+spec:
+  action: pod-kill
+  mode: one
+  selector: { labelSelectors: { app.kubernetes.io/name: ghost } }
+  duration: 30s

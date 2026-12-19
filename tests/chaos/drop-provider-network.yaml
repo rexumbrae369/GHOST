@@ -1,0 +1,9 @@
+apiVersion: chaos-mesh.org/v1alpha1
+kind: NetworkChaos
+metadata: { name: ghost-drop-provider-network, namespace: ghost-system }
+spec:
+  action: loss
+  mode: all
+  selector: { labelSelectors: { app.kubernetes.io/name: ghost } }
+  loss: "100"
+  duration: 60s

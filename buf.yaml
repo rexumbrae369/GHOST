@@ -1,0 +1,8 @@
+version: v1
+name: buf.build/ghost-tools/ghost
+lint:
+  use:
+    - DEFAULT
+breaking:
+  use:
+    - FILE

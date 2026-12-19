@@ -145,7 +145,7 @@ Read [SECURITY.md](SECURITY.md) and [docs/security.md](docs/security.md).
 
 ## Community
 
-Use [GitHub Discussions](https://github.com/ghost-tools/ghost/discussions) for design and support. Report vulnerabilities to security@ghost.tools. Maintainers decide by consensus; disputed changes use a recorded vote.
+Use  for design and support. Report vulnerabilities to security@ghost.tools. Maintainers decide by consensus; disputed changes use a recorded vote.
 
 ## License
 

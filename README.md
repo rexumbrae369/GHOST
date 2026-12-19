@@ -145,7 +145,7 @@ Read [SECURITY.md](SECURITY.md) and [docs/security.md](docs/security.md).
 
 ## Community
 
-Contact me at linkedin for suggestions and talks ...
+Contact me at [linkedin](https://www.linkedin.com/in/pruthviraj-s-467937379/) for suggestions and talks ...
 
 ## License
 

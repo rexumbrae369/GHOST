@@ -1,0 +1,4 @@
+{"version":2,"width":100,"height":28,"timestamp":1766102400,"env":{"SHELL":"/bin/bash","TERM":"xterm-256color"},"stdout":null}
+[0.0,"o","$ ghost init\r\ninitialized workspace .ghost\r\n"]
+[1.2,"o","$ ghost run \"create hello.txt with hello\" --provider mock\r\nroute: mock (local-first)\r\ntool: workspace.write hello.txt\r\ncomplete: run-01\r\n"]
+[3.0,"o","$ ghost trace --last\r\naudit chain: valid\r\n"]

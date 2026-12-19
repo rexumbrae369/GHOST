@@ -1,0 +1,8 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ghost
+  namespace: ghost-system
+data:
+  GHOST_LOG_LEVEL: info
+  GHOST_LOCAL_FIRST: "true"

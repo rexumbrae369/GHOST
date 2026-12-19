@@ -1,0 +1,12 @@
+syntax = "proto3";
+package ghost.v1;
+
+service Core {
+  rpc Health(HealthRequest) returns (HealthResponse);
+  rpc Run(RunRequest) returns (stream RunEvent);
+}
+
+message HealthRequest {}
+message HealthResponse { string status = 1; uint32 protocol_version = 2; }
+message RunRequest { string run_id = 1; string prompt = 2; uint64 seed = 3; }
+message RunEvent { string run_id = 1; string kind = 2; bytes json_payload = 3; }

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="320" viewBox="0 0 1200 320" role="img" aria-labelledby="title desc">
+  <title id="title">GHOST routing diagram</title><desc id="desc">A plan routes through a sandbox to local and cloud providers.</desc>
+  <style>
+    :root { --bg:#f7f8fa; --ink:#121826; --line:#526075; --accent:#5b5ce2; --muted:#e5e7eb; }
+    @media (prefers-color-scheme: dark) { :root { --bg:#10131a; --ink:#f4f7fb; --line:#aeb9cb; --accent:#8b8cff; --muted:#262c38; } }
+    .label{font:600 18px ui-monospace,SFMono-Regular,Menlo,monospace;fill:var(--ink)} .sub{font:14px ui-monospace,SFMono-Regular,Menlo,monospace;fill:var(--line)} .box{fill:var(--bg);stroke:var(--line);stroke-width:2}
+  </style>
+  <rect width="1200" height="320" rx="20" fill="var(--bg)"/>
+  <text x="64" y="72" class="label" font-size="34">GHOST</text><text x="64" y="101" class="sub">generative hybrid operating system toolkit</text>
+  <g transform="translate(360 115)"><rect class="box" width="145" height="72" rx="10"/><text x="42" y="42" class="label">plan</text></g>
+  <g transform="translate(570 115)"><rect class="box" width="155" height="72" rx="10"/><text x="24" y="42" class="label">sandbox</text></g>
+  <g transform="translate(795 62)"><rect class="box" width="185" height="64" rx="10"/><text x="24" y="39" class="label">local model</text></g>
+  <g transform="translate(795 190)"><rect class="box" width="185" height="64" rx="10"/><text x="22" y="39" class="label">cloud model</text></g>
+  <path d="M505 151H570M725 151H760V94H795M725 151H760V222H795" fill="none" stroke="var(--line)" stroke-width="3"/>
+  <circle r="7" fill="var(--accent)"><animateMotion dur="3.2s" repeatCount="indefinite" path="M505 151H570M725 151H760V94H795"/></circle>
+  <circle r="5" fill="var(--accent)" opacity=".65"><animateMotion dur="3.2s" begin="1.6s" repeatCount="indefinite" path="M505 151H570M725 151H760V222H795"/></circle>
+  <text x="1038" y="151" class="sub">local-first</text>
+</svg>

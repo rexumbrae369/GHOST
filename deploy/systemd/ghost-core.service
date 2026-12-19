@@ -1,0 +1,21 @@
+[Unit]
+Description=GHOST Rust core
+After=network.target
+
+[Service]
+Type=exec
+User=ghost
+Group=ghost
+ExecStart=/usr/local/bin/ghost-core --socket /run/ghost/core.sock
+RuntimeDirectory=ghost
+RuntimeDirectoryMode=0750
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/lib/ghost /run/ghost
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

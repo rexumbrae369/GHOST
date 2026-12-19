@@ -1,0 +1,10 @@
+[package]
+name = "ghost-cli"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+ghost-core = { path = "../ghost-core" }
+ghost-ipc = { path = "../ghost-ipc" }

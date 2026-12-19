@@ -1,0 +1,10 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: ghost, namespace: ghost-system }
+spec:
+  replicas: 3
+  template:
+    spec:
+      containers:
+        - name: gateway
+          image: ghcr.io/ghost-tools/ghost:0.4.2

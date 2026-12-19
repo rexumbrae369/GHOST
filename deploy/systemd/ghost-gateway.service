@@ -1,0 +1,21 @@
+[Unit]
+Description=GHOST Go gateway
+After=ghost-core.service
+Requires=ghost-core.service
+
+[Service]
+Type=exec
+User=ghost
+Group=ghost
+Environment=GHOST_CORE_SOCKET=/run/ghost/core.sock
+ExecStart=/usr/local/bin/ghost-gateway
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/lib/ghost /run/ghost
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

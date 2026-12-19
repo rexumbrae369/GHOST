@@ -1,0 +1,13 @@
+{{- if .Values.monitoring.serviceMonitor }}
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: {{ include "ghost.fullname" . }}
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: {{ include "ghost.name" . }}
+  endpoints:
+    - port: http
+      path: /metrics
+{{- end }}

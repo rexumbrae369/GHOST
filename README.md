@@ -8,7 +8,7 @@
   <a href="https://github.com/ghost-tools/ghost/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/ghost-tools/ghost/ci.yml?branch=main&label=ci"></a>
   <a href="https://github.com/ghost-tools/ghost/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/ghost-tools/ghost?label=release"></a>
   <a href="https://crates.io/crates/ghost-cli"><img alt="crates.io" src="https://img.shields.io/crates/v/ghost-cli?label=crates.io"></a>
-  <a href="https://pkg.go.dev/github.com/ghost-tools/ghost/services/ghost-gateway"><img alt="Go module" src="https://img.shields.io/github/v/tag/ghost-tools/ghost?label=go%20module-v0.4.2-00ADD8"></a>
+  <a href="https://pkg.go.dev/github.com/ghost-tools/ghost"><img src="https://img.shields.io/badge/go%20module-v0.4.2-00ADD8" alt="Go module version"></a>
   <a href="docs/security.md#supply-chain"><img alt="SLSA level 3" src="https://slsa.dev/images/gh-badge-level3.svg"></a>
 </p>
 

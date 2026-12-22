@@ -1,0 +1,66 @@
+name: audit
+
+on:
+  schedule:
+    - cron: "41 3 * * 1"
+  push:
+    branches: [main]
+    paths: ["Cargo.lock", "**/go.sum", "deny.toml", ".github/workflows/audit.yml"]
+  pull_request:
+    paths: ["Cargo.lock", "**/go.sum", "deny.toml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  rust:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: EmbarkStudios/cargo-deny-action@v2
+        with:
+          command: check advisories bans licenses sources
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-audit
+      - run: cargo audit --deny warnings
+
+  go:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - id: has
+        run: if [ -f go.work ]; then echo go=true >> "$GITHUB_OUTPUT"; else echo "no go.work in this checkout; skipping Go"; fi
+      - uses: actions/setup-go@v5
+        if: steps.has.outputs.go == 'true'
+        with:
+          go-version-file: go.work
+      - name: govulncheck and gosec
+        if: steps.has.outputs.go == 'true'
+        run: |
+          go install golang.org/x/vuln/cmd/govulncheck@v1.1.4
+          go install github.com/securego/gosec/v2/cmd/gosec@v2.22.8
+          govulncheck ./...
+          gosec -quiet ./...
+
+  secrets:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  filesystem:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: fs
+          severity: HIGH,CRITICAL
+          exit-code: "1"
+          ignore-unfixed: true

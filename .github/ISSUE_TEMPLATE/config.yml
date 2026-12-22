@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a vulnerability
+    url: https://github.com/ghost-tools/ghost/security/advisories/new
+    about: Private reporting; see SECURITY.md
+  - name: Questions and ideas
+    url: https://github.com/ghost-tools/ghost/discussions
+    about: Discussions are the place for "how do I"

@@ -1,0 +1,22 @@
+version: 2
+updates:
+  - package-ecosystem: cargo
+    directory: /
+    schedule: { interval: weekly, day: monday }
+    groups:
+      wasmtime: { patterns: ["wasmtime*", "wit-*"] }
+      tonic: { patterns: ["tonic*", "prost*"] }
+      opentelemetry: { patterns: ["opentelemetry*", "tracing-opentelemetry"] }
+    open-pull-requests-limit: 10
+  - package-ecosystem: gomod
+    directories: ["/services/*", "/tests/e2e"]
+    schedule: { interval: weekly, day: monday }
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly, day: monday }
+  - package-ecosystem: docker
+    directory: /
+    schedule: { interval: weekly, day: monday }
+  - package-ecosystem: terraform
+    directory: /deploy/terraform/modules/ghost
+    schedule: { interval: monthly }

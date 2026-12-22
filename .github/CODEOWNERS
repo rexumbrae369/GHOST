@@ -1,0 +1,11 @@
+# Last match wins.
+*                          @ghost-tools/maintainers
+/crates/ghost-sandbox/     @ghost-tools/security @ghost-tools/maintainers
+/crates/ghost-core/src/audit.rs  @ghost-tools/security
+/crates/ghost-core/src/policy.rs @ghost-tools/security
+/crates/ghost-ipc/         @ghost-tools/security @ghost-tools/maintainers
+/proto/                    @ghost-tools/maintainers
+/deploy/                   @ghost-tools/platform
+/.github/                  @ghost-tools/platform
+/docs/adr/                 @ghost-tools/maintainers
+/SECURITY.md               @ghost-tools/security

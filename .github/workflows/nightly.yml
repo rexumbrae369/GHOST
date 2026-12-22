@@ -1,0 +1,74 @@
+name: nightly
+
+on:
+  schedule:
+    - cron: "17 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  fuzz:
+    name: fuzz ${{ matrix.target }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { crate: ghost-core, target: planner_json }
+          - { crate: ghost-core, target: policy_json }
+          - { crate: ghost-core, target: calc_expr }
+          - { crate: ghost-core, target: audit_file }
+          - { crate: ghost-core, target: workspace_path }
+          - { crate: ghost-sandbox, target: sandbox_profile }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            crates/${{ matrix.crate }}/fuzz
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-fuzz
+      - name: Fuzz for 15 minutes
+        working-directory: crates/${{ matrix.crate }}/fuzz
+        # Stable toolchain; RUSTC_BOOTSTRAP lets cargo-fuzz pass its sanitizer flags.
+        run: RUSTC_BOOTSTRAP=1 cargo fuzz run ${{ matrix.target }} -- -max_total_time=900 -seed_dirs=seeds/${{ matrix.target }}
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: crash-${{ matrix.target }}
+          path: crates/${{ matrix.crate }}/fuzz/artifacts/${{ matrix.target }}
+
+  bench:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo build --workspace --release --locked
+      - run: cargo bench --workspace --locked -- --noplot
+      - uses: actions/upload-artifact@v4
+        with:
+          name: criterion
+          path: target/criterion
+
+  soak:
+    # The same sandbox tests, repeated, to catch flaky isolation. A sandbox test that passes 99 times in 100 is a failing test.
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-nextest
+      - run: cargo build --workspace --locked
+      - run: cargo nextest run -p ghost-sandbox --locked --retries 0 --test native_escapes --test wasm --test shell_tool --stress-count 20

@@ -1,0 +1,370 @@
+name: release
+
+# Tag vX.Y.Z to release. `just release vX.Y.Z` checks the changelog and pushes the tag.
+# Everything below runs from the tagged commit; nothing is built from a branch.
+on:
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  # The tag, without the leading v, is the version everywhere below.
+  TAG: ${{ github.ref_name }}
+
+jobs:
+  verify:
+    name: verify tag
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: v
+        run: echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
+      - name: Tag matches the crate version
+        run: |
+          crate=$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[] | select(.name=="ghost-cli") | .version')
+          [ "$crate" = "${{ steps.v.outputs.version }}" ] || { echo "tag is ${TAG} but ghost-cli is $crate"; exit 1; }
+      - name: Changelog has notes for this version
+        run: python3 scripts/changelog-section.py "${{ steps.v.outputs.version }}" > notes.md
+      - name: Vendored protos match the source of truth
+        run: diff -r proto/ghost crates/ghost-ipc/proto/ghost
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-notes
+          path: notes.md
+
+  build:
+    name: build ${{ matrix.target }}
+    needs: verify
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - { target: x86_64-unknown-linux-gnu, runner: ubuntu-24.04, arch: amd64 }
+          - { target: aarch64-unknown-linux-gnu, runner: ubuntu-24.04-arm, arch: arm64 }
+    steps:
+      - uses: actions/checkout@v4
+      # The pinned toolchain from rust-toolchain.toml. No build cache: a release shouldn't depend on
+      # anything restored from a previous run.
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.88.0
+      - name: Build
+        run: |
+          export SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)"
+          export RUSTFLAGS="--remap-path-prefix=${GITHUB_WORKSPACE}=/build --remap-path-prefix=${HOME}/.cargo=/cargo"
+          cargo build --release --locked -p ghost-cli -p ghost-sandbox
+      - name: Smoke test the binary we're about to ship
+        run: |
+          set -euo pipefail
+          ./target/release/ghost --version | tee /dev/stderr | grep -q "${{ needs.verify.outputs.version }}"
+          GHOST_HOME="$(mktemp -d)" ./target/release/ghost run "create hello.txt with hello" --provider mock
+      - name: Package
+        run: |
+          export SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)"
+          scripts/package.sh "${{ matrix.target }}" "${{ needs.verify.outputs.version }}" target/release dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: archive-${{ matrix.arch }}
+          path: dist/*
+          if-no-files-found: error
+
+  hashes:
+    needs: [verify, build]
+    runs-on: ubuntu-24.04
+    outputs:
+      subjects: ${{ steps.h.outputs.subjects }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: archive-*
+          path: dist
+          merge-multiple: true
+      - id: h
+        working-directory: dist
+        run: |
+          sha256sum -- *.tar.gz > SHA256SUMS
+          echo "subjects=$(base64 -w0 < SHA256SUMS)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sha256sums
+          path: dist/SHA256SUMS
+
+  # SLSA build provenance for the archives. The generator must be referenced by tag, not by SHA:
+  # it verifies its own ref when it runs.
+  provenance:
+    needs: [verify, hashes]
+    permissions:
+      actions: read
+      id-token: write
+      contents: write
+    uses: slsa-framework/slsa-github-generator/.github/workflows/generator_generic_slsa3.yml@v2.1.0
+    with:
+      base64-subjects: ${{ needs.hashes.outputs.subjects }}
+      provenance-name: ghost-${{ needs.verify.outputs.version }}.intoto.jsonl
+
+  sbom-and-sign:
+    name: sbom and cosign
+    needs: [verify, build]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: archive-*
+          path: dist
+          merge-multiple: true
+      - uses: sigstore/cosign-installer@v3
+      # Source SBOM from Cargo.lock (and go.sum when the Go services exist). Rust binaries here don't
+      # embed dependency metadata, so the lockfile is the accurate input.
+      - uses: anchore/sbom-action@v0
+        with:
+          path: .
+          format: spdx-json
+          output-file: dist/ghost-${{ needs.verify.outputs.version }}.spdx.json
+          upload-artifact: false
+      - name: Sign archives and attach the SBOM as an attestation
+        run: |
+          set -euo pipefail
+          sbom="dist/ghost-${{ needs.verify.outputs.version }}.spdx.json"
+          for f in dist/*.tar.gz; do
+            cosign sign-blob --yes --bundle "$f.sigstore.json" "$f"
+            cosign attest-blob --yes --type spdxjson --predicate "$sbom" --bundle "$f.sbom.sigstore.json" "$f"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: signatures
+          path: |
+            dist/*.sigstore.json
+            dist/*.spdx.json
+
+  packages:
+    name: deb and rpm (${{ matrix.arch }})
+    needs: [verify, build]
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        arch: [amd64, arm64]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: archive-${{ matrix.arch }}
+          path: dist
+      - name: Build packages with nfpm
+        run: |
+          set -euo pipefail
+          mkdir -p bin out
+          tar -xzf dist/*.tar.gz --strip-components=1 -C bin
+          for fmt in deb rpm; do
+            docker run --rm -v "$PWD:/w" -w /w \
+              -e VERSION="${{ needs.verify.outputs.version }}" -e ARCH="${{ matrix.arch }}" -e BIN_DIR=/w/bin \
+              goreleaser/nfpm:v2.41.3 package -f packaging/nfpm.yaml -p "$fmt" -t /w/out/
+          done
+          ls -l out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: packages-${{ matrix.arch }}
+          path: out/*
+
+  image:
+    name: container image
+    needs: [verify, build]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+    outputs:
+      digest: ${{ steps.push.outputs.digest }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: archive-*
+          path: archives
+          merge-multiple: true
+      - name: Lay out binaries per architecture
+        run: |
+          set -euo pipefail
+          for arch in amd64:x86_64 arm64:aarch64; do
+            mkdir -p "dist/${arch%%:*}"
+            tar -xzf "archives/ghost-${{ needs.verify.outputs.version }}-${arch##*:}-unknown-linux-gnu.tar.gz" \
+              --strip-components=1 -C "dist/${arch%%:*}"
+          done
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Log in to Docker Hub
+        if: vars.DOCKERHUB_REPO != ''
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: |
+            ghcr.io/${{ github.repository_owner }}/ghost
+            ${{ vars.DOCKERHUB_REPO }}
+          tags: |
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=raw,value=latest
+      - id: push
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Dockerfile.release
+          platforms: linux/amd64,linux/arm64
+          push: true
+          provenance: false
+          sbom: false
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          build-args: |
+            VERSION=${{ needs.verify.outputs.version }}
+            REVISION=${{ github.sha }}
+      - uses: sigstore/cosign-installer@v3
+      - uses: anchore/sbom-action/download-syft@v0
+      - name: Sign the image and attach an SBOM
+        env:
+          DIGEST: ${{ steps.push.outputs.digest }}
+        run: |
+          set -euo pipefail
+          image="ghcr.io/${{ github.repository_owner }}/ghost@${DIGEST}"
+          cosign sign --yes "$image"
+          syft "$image" -o spdx-json=image.spdx.json
+          cosign attest --yes --type spdxjson --predicate image.spdx.json "$image"
+
+  image-provenance:
+    needs: [verify, image]
+    permissions:
+      actions: read
+      id-token: write
+      packages: write
+    uses: slsa-framework/slsa-github-generator/.github/workflows/generator_container_slsa3.yml@v2.1.0
+    with:
+      image: ghcr.io/${{ github.repository_owner }}/ghost
+      digest: ${{ needs.image.outputs.digest }}
+    secrets:
+      registry-username: ${{ github.actor }}
+      registry-password: ${{ secrets.GITHUB_TOKEN }}
+
+  # The Go services build only when they exist in the checkout (#231).
+  go-services:
+    needs: verify
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - id: has
+        run: if [ -f go.work ]; then echo go=true >> "$GITHUB_OUTPUT"; else echo "no go.work in this checkout; skipping Go services"; fi
+      - if: steps.has.outputs.go == 'true'
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.work
+      - if: steps.has.outputs.go == 'true'
+        uses: goreleaser/goreleaser-action@v6
+        with:
+          version: "~> v2"
+          args: release --clean --skip=publish,announce
+      - if: steps.has.outputs.go == 'true'
+        uses: sigstore/cosign-installer@v3
+      - if: steps.has.outputs.go == 'true'
+        run: |
+          set -euo pipefail
+          for f in dist/*.tar.gz; do cosign sign-blob --yes --bundle "$f.sigstore.json" "$f"; done
+      - if: steps.has.outputs.go == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: go-services
+          path: |
+            dist/*.tar.gz
+            dist/*.sigstore.json
+            dist/*checksums.txt
+
+  github-release:
+    needs: [verify, hashes, provenance, sbom-and-sign, packages, image-provenance, go-services]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: assets
+          merge-multiple: true
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ needs.provenance.outputs.provenance-name }}
+          path: assets
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          cd assets
+          ls -l
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "ghost ${{ needs.verify.outputs.version }}" --notes-file notes.md \
+            $(ls | grep -v '^notes.md$')
+
+  homebrew:
+    needs: [verify, github-release]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: sha256sums
+          path: sums
+      - name: Update the tap
+        env:
+          TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -z "$TAP_TOKEN" ]; then echo "HOMEBREW_TAP_TOKEN isn't set; skipping the tap update"; exit 0; fi
+          v="${{ needs.verify.outputs.version }}"
+          amd64=$(awk -v f="ghost-$v-x86_64-unknown-linux-gnu.tar.gz" '$2==f {print $1}' sums/SHA256SUMS)
+          arm64=$(awk -v f="ghost-$v-aarch64-unknown-linux-gnu.tar.gz" '$2==f {print $1}' sums/SHA256SUMS)
+          git clone "https://x-access-token:${TAP_TOKEN}@github.com/${GITHUB_REPOSITORY_OWNER}/homebrew-tap.git" tap
+          mkdir -p tap/Formula
+          python3 scripts/render-formula.py "$v" "$amd64" "$arm64" > tap/Formula/ghost.rb
+          cd tap
+          git config user.name "ghost release bot"
+          git config user.email "security@ghost.tools"
+          git add Formula/ghost.rb
+          git commit -m "ghost $v"
+          git push
+
+  crates:
+    needs: [verify, github-release]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.88.0
+      - name: Publish in dependency order
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -z "$CARGO_REGISTRY_TOKEN" ]; then echo "CARGO_REGISTRY_TOKEN isn't set; skipping crates.io"; exit 0; fi
+          for c in ghost-core ghost-sandbox ghost-ipc ghost-observability ghost-cli; do
+            cargo publish --locked -p "$c"
+            sleep 30   # let the registry index catch up before the next crate depends on this one
+          done

@@ -1,0 +1,219 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+  # Line-coverage floors from the project's testing policy. docs/operations.md explains how they're measured.
+  RUST_COVERAGE_MIN: "85"
+  GO_COVERAGE_MIN: "80"
+
+jobs:
+  rust:
+    name: rust (${{ matrix.toolchain }})
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        toolchain: ["1.88.0", stable]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ matrix.toolchain }}
+          components: clippy, rustfmt
+      - uses: Swatinem/rust-cache@v2
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-nextest
+      - run: diff -r proto/ghost crates/ghost-ipc/proto/ghost
+      - run: cargo fmt --all -- --check
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - run: cargo clippy -p ghost-observability --features otlp --all-targets --locked -- -D warnings
+      - run: cargo clippy -p ghost-sandbox --no-default-features --all-targets --locked -- -D warnings
+      # The CLI tests and the sandbox tests look for helper binaries next to the test executables.
+      - run: cargo build --workspace --locked
+      - run: cargo nextest run --workspace --locked
+      - run: ./target/debug/ghost doctor
+
+  coverage:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: stable
+          components: llvm-tools-preview
+      - uses: Swatinem/rust-cache@v2
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-llvm-cov,cargo-nextest
+      - run: cargo build --workspace --locked
+      - run: cargo llvm-cov nextest --workspace --locked --fail-under-lines "$RUST_COVERAGE_MIN" --lcov --output-path lcov.info
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rust-lcov
+          path: lcov.info
+
+  go:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - id: has
+        run: if [ -f go.work ]; then echo go=true >> "$GITHUB_OUTPUT"; else echo "no go.work in this checkout; skipping Go"; fi
+      - uses: actions/setup-go@v5
+        if: steps.has.outputs.go == 'true'
+        with:
+          go-version-file: go.work
+          cache-dependency-path: "**/go.sum"
+      - run: go vet ./...
+        if: steps.has.outputs.go == 'true'
+      - run: go test -race -count=1 -coverprofile=cover.out ./...
+        if: steps.has.outputs.go == 'true'
+      - name: Coverage floor
+        if: steps.has.outputs.go == 'true'
+        run: |
+          total=$(go tool cover -func=cover.out | awk '/^total:/ {gsub("%","",$3); print $3}')
+          echo "go coverage: ${total}%"
+          awk -v t="$total" -v m="$GO_COVERAGE_MIN" 'BEGIN { exit !(t+0 >= m+0) }'
+      - uses: golangci/golangci-lint-action@v8
+        if: steps.has.outputs.go == 'true'
+        with:
+          version: v2.5.0
+
+  proto:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: bufbuild/buf-action@v1
+        with:
+          lint: true
+          breaking: ${{ github.event_name == 'pull_request' }}
+          breaking_against: "https://github.com/${{ github.repository }}.git#branch=main"
+          format: false
+
+  deny:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: EmbarkStudios/cargo-deny-action@v2
+
+  deploy:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/setup-helm@v4
+      - name: Install kubeconform
+        run: |
+          set -euo pipefail
+          go install github.com/yannh/kubeconform/cmd/kubeconform@v0.6.7
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+      - run: helm lint deploy/helm/ghost --strict
+      - name: Render the chart in each shape it supports
+        run: |
+          set -euo pipefail
+          helm template ghost deploy/helm/ghost | kubeconform -strict -summary
+          helm template ghost deploy/helm/ghost --set persistence.enabled=true --set podDisruptionBudget.enabled=true | kubeconform -strict -summary
+          helm template ghost deploy/helm/ghost --set gateway.enabled=true --set gateway.openaiApiKey=test | kubeconform -strict -summary
+          helm template ghost deploy/helm/ghost --set replicaCount=3 --set highAvailability.acknowledged=true --set autoscaling.enabled=true | kubeconform -strict -summary
+      - name: The HA guard refuses an unacknowledged second replica
+        run: |
+          if helm template ghost deploy/helm/ghost --set replicaCount=2 2>err.txt; then echo "guard did not fire"; exit 1; fi
+          grep -q "highAvailability.acknowledged" err.txt
+      - name: Kustomize overlays
+        run: |
+          set -euo pipefail
+          for o in dev staging prod; do
+            kubectl kustomize deploy/k8s/overlays/$o | kubeconform -strict -summary -ignore-missing-schemas
+          done
+
+  kind:
+    runs-on: ubuntu-24.04
+    needs: [image]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: ghost-image
+          path: /tmp
+      - uses: helm/kind-action@v1
+        with:
+          cluster_name: ghost
+      - run: kind load image-archive /tmp/ghost-image.tar --name ghost
+      - name: Apply the dev overlay and wait for it
+        run: |
+          kubectl apply -k deploy/k8s/overlays/dev
+          kubectl -n ghost-dev wait --for=condition=available deploy/ghost --timeout=120s
+      - name: Sandbox layers on the runner's kernel, from inside the pod
+        run: kubectl -n ghost-dev exec deploy/ghost -c core -- ghost doctor
+
+  image:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          tags: ghcr.io/ghost-tools/ghost:0.4.2
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          outputs: type=docker,dest=/tmp/ghost-image.tar
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ghost-image
+          path: /tmp/ghost-image.tar
+          retention-days: 1
+      - uses: aquasecurity/trivy-action@0.28.0
+        with:
+          input: /tmp/ghost-image.tar
+          severity: HIGH,CRITICAL
+          exit-code: "1"
+          ignore-unfixed: true
+
+  dco:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Every commit carries a Signed-off-by line
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          missing=0
+          for c in $(git rev-list --no-merges "$BASE..$HEAD"); do
+            if ! git log -1 --format=%B "$c" | grep -qE '^Signed-off-by: .+ <.+>$'; then
+              echo "missing sign-off: $(git log -1 --format='%h %s' "$c")"
+              missing=1
+            fi
+          done
+          exit $missing
+
+  docs:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/check-docs.py
+
+  actions-and-yaml:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: raven-actions/actionlint@v2
+      - run: pipx run yamllint -c .yamllint.yaml .

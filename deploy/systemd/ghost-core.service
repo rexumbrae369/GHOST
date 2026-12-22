@@ -1,6 +1,6 @@
 [Unit]
 Description=GHOST data plane (planner, executor, sandbox, policy)
-Documentation=https://ghost.tools/docs/operations
+Documentation=https://github.com/rexumbrae369/GHOST/docs/operations
 After=network.target
 
 [Service]

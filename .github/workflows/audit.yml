@@ -32,7 +32,7 @@ jobs:
       - uses: actions/checkout@v4
       - id: has
         run: if [ -f go.work ]; then echo go=true >> "$GITHUB_OUTPUT"; else echo "no go.work in this checkout; skipping Go"; fi
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v7
         if: steps.has.outputs.go == 'true'
         with:
           go-version-file: go.work

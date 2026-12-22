@@ -1,32 +1,119 @@
+# Defaults are a single replica on the mock provider with nothing exposed outside the cluster.
+
 image:
   repository: ghcr.io/ghost-tools/ghost
-  tag: "0.4.2"
+  # Empty means the chart's appVersion. Pin a digest in production: tag: "0.4.2@sha256:..."
+  tag: ""
   pullPolicy: IfNotPresent
-replicaCount: 3
+imagePullSecrets: []
+
+nameOverride: ""
+fullnameOverride: ""
+
+# More than 1 gives each pod its own audit chain and workspace. Shared state needs the Postgres
+# store (#318). Setting this above 1 without highAvailability.acknowledged fails the render.
+replicaCount: 1
+highAvailability:
+  acknowledged: false
+
+core:
+  logLevel: info
+  metricsPort: 9464
+  # `mock` or `grpc:/run/ghost/providers.sock`.
+  provider: mock
+  # ghost.toml. Keys are documented in docs/operations.md.
+  config: |
+    [audit]
+    fsync = true
+
+    [limits]
+    max_tokens = 8192
+    max_wall_ms = 30000
+    max_tool_calls = 16
+
+    [shell]
+    enabled = false
+    allow = []
+    write_paths = []
+
+    [wasm]
+    modules_dir = "wasm"
+
+    [provider]
+    default = "mock"
+  # policy.json. Deny by default: anything not matched here is refused.
+  policy:
+    rules:
+      - id: allow-workspace-low
+        tool: "workspace.*"
+        effect: allow
+        max_risk: low
+      - id: allow-calc
+        tool: calc
+        effect: allow
+        max_risk: low
+      - id: approve-wasm
+        tool: wasm.run
+        effect: require_approval
+        max_risk: medium
+  otlpEndpoint: ""
+  resources:
+    requests: { cpu: 100m, memory: 128Mi }
+    limits: { memory: 512Mi }
+
+# The Go gateway runs as a second container in the same pod and reaches the core over a shared
+# Unix socket (same uid, enforced by SO_PEERCRED). Off until the gateway image is published (#231).
+gateway:
+  enabled: false
+  image:
+    repository: ghcr.io/ghost-tools/ghost-gateway
+    tag: ""
+  port: 8080
+  ollamaUrl: http://ollama.ollama.svc:11434
+  # Name of an existing Secret with OPENAI_API_KEY. Leave empty to keep cloud providers off.
+  existingSecret: ""
+  # Or let the chart create one. Prefer existingSecret with an external secrets operator.
+  openaiApiKey: ""
+  resources:
+    requests: { cpu: 100m, memory: 64Mi }
+    limits: { memory: 256Mi }
+
+persistence:
+  enabled: false
+  size: 5Gi
+  storageClass: ""
+  existingClaim: ""
+
 service:
   type: ClusterIP
-  port: 8080
-resources:
-  requests:
-    cpu: 250m
-    memory: 256Mi
-  limits:
-    cpu: "1"
-    memory: 1Gi
-autoscaling:
-  enabled: true
-  minReplicas: 3
-  maxReplicas: 10
-  targetCPUUtilizationPercentage: 70
+
+serviceMonitor:
+  enabled: false
+  interval: 15s
+  labels: {}
+
 podDisruptionBudget:
-  minAvailable: 2
-monitoring:
-  serviceMonitor: false
-config:
-  logLevel: info
-  localFirst: true
-secrets:
-  existingSecret: ""
+  enabled: false
+  minAvailable: 1
+
+autoscaling:
+  enabled: false
+  minReplicas: 3
+  maxReplicas: 6
+  targetCPUUtilizationPercentage: 70
+
 serviceAccount:
   create: true
-  name: ""
+  annotations: {}
+
+# Extra Role rules for the pod's service account. The core needs none; the default is no Role at all.
+rbac:
+  create: false
+  rules: []
+
+podAnnotations: {}
+podLabels: {}
+nodeSelector: {}
+tolerations: []
+affinity: {}
+topologySpreadConstraints: []

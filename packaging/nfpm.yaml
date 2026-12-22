@@ -1,0 +1,28 @@
+# deb and rpm packages from the release binaries: nfpm package -f packaging/nfpm.yaml -p deb
+# Environment: VERSION (0.4.2), ARCH (amd64 or arm64), BIN_DIR (directory with the three binaries).
+name: ghost
+arch: ${ARCH}
+platform: linux
+version: ${VERSION}
+section: utils
+priority: optional
+maintainer: GHOST maintainers <security@ghost.tools>
+description: |
+  Plans, policy and a sandbox for model-driven tool use, with a tamper-evident audit log.
+vendor: ghost.tools
+homepage: https://ghost.tools
+license: Apache-2.0
+contents:
+  - src: ${BIN_DIR}/ghost
+    dst: /usr/bin/ghost
+  - src: ${BIN_DIR}/ghost-sandbox-exec
+    dst: /usr/bin/ghost-sandbox-exec
+  - src: ${BIN_DIR}/ghost-sandbox-probe
+    dst: /usr/bin/ghost-sandbox-probe
+  - src: ./deploy/systemd/ghost-core.service
+    dst: /usr/lib/systemd/system/ghost-core.service
+    type: config|noreplace
+  - src: ./deploy/systemd/ghost.sysusers
+    dst: /usr/lib/sysusers.d/ghost.conf
+  - src: ./LICENSE
+    dst: /usr/share/doc/ghost/LICENSE

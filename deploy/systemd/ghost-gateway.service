@@ -1,21 +1,40 @@
 [Unit]
-Description=GHOST Go gateway
-After=ghost-core.service
+Description=GHOST gateway (HTTP, SSE, provider adapters)
+Documentation=https://ghost.tools/docs/operations
 Requires=ghost-core.service
+After=ghost-core.service
 
 [Service]
-Type=exec
+Type=simple
+# Same user as the core: the socket accepts only peers with the same uid.
 User=ghost
 Group=ghost
-Environment=GHOST_CORE_SOCKET=/run/ghost/core.sock
 ExecStart=/usr/local/bin/ghost-gateway
+Environment=GHOST_SOCKET=/run/ghost/ghost.sock
+Environment=GHOST_LISTEN=127.0.0.1:8080
+Environment=OLLAMA_URL=http://127.0.0.1:11434
+EnvironmentFile=-/etc/ghost/gateway.env
+Restart=on-failure
+RestartSec=2s
+TimeoutStopSec=20s
+
 NoNewPrivileges=yes
 PrivateTmp=yes
+PrivateDevices=yes
 ProtectSystem=strict
 ProtectHome=yes
-ReadWritePaths=/var/lib/ghost /run/ghost
-Restart=on-failure
-RestartSec=2
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+RestrictRealtime=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+SystemCallArchitectures=native
+UMask=0077
 
 [Install]
 WantedBy=multi-user.target

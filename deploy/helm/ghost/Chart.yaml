@@ -1,7 +1,18 @@
 apiVersion: v2
 name: ghost
-description: Generative Hybrid Operating System Toolkit
+description: GHOST data plane with an optional Go gateway sidecar
 type: application
 version: 0.4.2
 appVersion: "0.4.2"
-kubeVersion: ">=1.28.0-0"
+kubeVersion: ">=1.27.0-0"
+home: https://ghost.tools
+sources:
+  - https://github.com/ghost-tools/ghost
+maintainers:
+  - name: Priya Raman
+    email: priya@ghost.tools
+  - name: Tomasz Wieczorek
+    email: tomasz@ghost.tools
+keywords: [ai, sandbox, orchestration, planner]
+annotations:
+  artifacthub.io/license: Apache-2.0

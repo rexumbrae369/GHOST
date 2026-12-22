@@ -2,25 +2,66 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: ghost
-  namespace: ghost-system
 spec:
-  replicas: 3
+  replicas: 1
+  strategy:
+    type: Recreate
   selector:
-    matchLabels: { app.kubernetes.io/name: ghost }
+    matchLabels:
+      app.kubernetes.io/name: ghost
   template:
     metadata:
-      labels: { app.kubernetes.io/name: ghost }
+      labels:
+        app.kubernetes.io/name: ghost
     spec:
       serviceAccountName: ghost
-      securityContext: { runAsNonRoot: true, seccompProfile: { type: RuntimeDefault } }
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 30
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
       containers:
-        - name: gateway
+        - name: core
           image: ghcr.io/ghost-tools/ghost:0.4.2
-          ports: [{ name: http, containerPort: 8080 }]
-          envFrom: [{ configMapRef: { name: ghost } }]
+          args:
+            - serve
+            - --socket=/run/ghost/ghost.sock
+            - --metrics-addr=0.0.0.0:9464
+            - --log=info
+          env:
+            - name: GHOST_HOME
+              value: /var/lib/ghost
+          ports:
+            - name: metrics
+              containerPort: 9464
+          livenessProbe:
+            httpGet: { path: /healthz, port: metrics }
+            periodSeconds: 10
+          readinessProbe:
+            httpGet: { path: /healthz, port: metrics }
+            periodSeconds: 5
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
           resources:
-            requests: { cpu: 250m, memory: 256Mi }
-            limits: { cpu: "1", memory: 1Gi }
-          readinessProbe: { httpGet: { path: /healthz, port: http } }
-          livenessProbe: { httpGet: { path: /healthz, port: http } }
-          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: ["ALL"] } }
+            requests: { cpu: 100m, memory: 128Mi }
+            limits: { memory: 512Mi }
+          volumeMounts:
+            - { name: state, mountPath: /var/lib/ghost }
+            - { name: socket, mountPath: /run/ghost }
+            - { name: config, mountPath: /var/lib/ghost/ghost.toml, subPath: ghost.toml, readOnly: true }
+            - { name: config, mountPath: /var/lib/ghost/policy.json, subPath: policy.json, readOnly: true }
+      volumes:
+        - name: state
+          emptyDir: {}
+        - name: socket
+          emptyDir: {}
+        - name: config
+          configMap:
+            name: ghost

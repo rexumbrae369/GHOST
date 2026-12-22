@@ -1,0 +1,38 @@
+syntax = "proto3";
+
+package ghost.v1;
+
+import "ghost/v1/plan.proto";
+
+option go_package = "github.com/ghost-tools/ghost/gen/go/ghost/v1;ghostv1";
+
+message ToolSpec {
+  string name = 1;
+  Risk risk = 2;
+  // JSON Schema for the arguments.
+  string schema_json = 3;
+}
+
+message ListToolsRequest {}
+message ListToolsResponse { repeated ToolSpec tools = 1; }
+
+message ExecuteRequest {
+  string run_id = 1;
+  string step_id = 2;
+  string tool = 3;
+  string args_json = 4;
+  uint32 timeout_ms = 5;
+}
+
+message ExecuteResponse {
+  bool ok = 1;
+  string output_json = 2;
+  string error = 3;
+}
+
+// Tools implemented outside the Rust core, such as http.fetch. The core still owns policy,
+// approval and audit; this service only executes.
+service ToolService {
+  rpc ListTools(ListToolsRequest) returns (ListToolsResponse);
+  rpc Execute(ExecuteRequest) returns (ExecuteResponse);
+}

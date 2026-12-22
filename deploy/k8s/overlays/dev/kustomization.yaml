@@ -1,3 +1,12 @@
-resources: [../../base]
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: ghost-dev
+resources:
+  - namespace.yaml
+  - ../../base
 patches:
-  - path: patch.yaml
+  - target: { kind: Deployment, name: ghost }
+    patch: |-
+      - op: replace
+        path: /spec/template/spec/containers/0/args/3
+        value: --log=debug,ghost_core=trace

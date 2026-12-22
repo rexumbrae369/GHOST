@@ -1,0 +1,80 @@
+syntax = "proto3";
+
+package ghost.v1;
+
+import "ghost/v1/plan.proto";
+
+option go_package = "github.com/ghost-tools/ghost/gen/go/ghost/v1;ghostv1";
+
+message RunRequest {
+  string goal = 1;
+  // Present means deterministic: same seed and goal give the same run id and plan id.
+  optional uint64 seed = 2;
+  Budget budget = 3;
+  Privacy privacy = 4;
+  // Workspace name configured on the node. Empty means the default workspace.
+  string workspace = 5;
+  string tenant = 6;
+}
+
+message RunEvent {
+  string run_id = 1;
+  uint64 seq = 2;
+  uint64 ts_unix_ms = 3;
+  oneof kind {
+    RunStarted run_started = 10;
+    PlanReady plan_ready = 11;
+    StepStarted step_started = 12;
+    PolicyDecision policy_decision = 13;
+    ApprovalRequested approval_requested = 14;
+    StepFinished step_finished = 15;
+    RunFinished run_finished = 16;
+  }
+}
+
+message RunStarted { string goal = 1; }
+message PlanReady { string plan_id = 1; uint32 steps = 2; uint32 attempts = 3; }
+message StepStarted { string step_id = 1; string tool = 2; }
+message PolicyDecision { string step_id = 1; string decision = 2; string rule = 3; }
+message ApprovalRequested { string step_id = 1; string tool = 2; }
+message StepFinished { string step_id = 1; bool ok = 2; }
+
+message RunFinished {
+  // succeeded | plan_failed | denied | rejected | failed | aborted
+  string status = 1;
+  string detail = 2;
+}
+
+message ApproveRequest {
+  string run_id = 1;
+  string step_id = 2;
+  bool approved = 3;
+}
+
+message ApproveResponse {
+  // False when nothing was waiting on that step.
+  bool resolved = 1;
+}
+
+message PendingApprovalsRequest {}
+
+message PendingApproval {
+  string run_id = 1;
+  string step_id = 2;
+  string tool = 3;
+  string args_json = 4;
+  string rule = 5;
+  string reason = 6;
+}
+
+message PendingApprovalsResponse {
+  repeated PendingApproval pending = 1;
+}
+
+// Served by ghost-core. Clients are ghost-cli, ghost-gateway and ghost-admin.
+service RunService {
+  // Streams events until the run finishes. The final event is RunFinished.
+  rpc Run(RunRequest) returns (stream RunEvent);
+  rpc Approve(ApproveRequest) returns (ApproveResponse);
+  rpc PendingApprovals(PendingApprovalsRequest) returns (PendingApprovalsResponse);
+}

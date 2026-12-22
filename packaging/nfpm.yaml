@@ -6,7 +6,7 @@ platform: linux
 version: ${VERSION}
 section: utils
 priority: optional
-maintainer: GHOST maintainers <security@ghost.tools>
+maintainer: GHOST maintainers <pruthvirajsabale2024.ainds@mmcoe.edu.in>
 description: |
   Plans, policy and a sandbox for model-driven tool use, with a tamper-evident audit log.
 vendor: ghost.tools

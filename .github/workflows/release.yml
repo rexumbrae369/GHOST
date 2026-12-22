@@ -345,7 +345,7 @@ jobs:
           python3 scripts/render-formula.py "$v" "$amd64" "$arm64" > tap/Formula/ghost.rb
           cd tap
           git config user.name "ghost release bot"
-          git config user.email "security@ghost.tools"
+          git config user.email "pruthvirajsabale2024.ainds@mmcoe.edu.in"
           git add Formula/ghost.rb
           git commit -m "ghost $v"
           git push

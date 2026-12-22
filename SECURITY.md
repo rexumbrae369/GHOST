@@ -2,7 +2,7 @@
 
 ## Reporting a vulnerability
 
-Email security@ghost.tools, or use GitHub's private vulnerability reporting on this repository
+Email pruthvirajsabale2024.ainds@mmcoe.edu.in, or use GitHub's private vulnerability reporting on this repository
 (Security tab, "Report a vulnerability"). Don't open a public issue or pull request for something
 exploitable.
 

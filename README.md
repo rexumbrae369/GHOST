@@ -202,7 +202,7 @@ Reporting and scope: [SECURITY.md](SECURITY.md). Threat model and tests: [docs/s
 ## Community
 
 Questions and ideas go to [Discussions](https://github.com/ghost-tools/ghost/discussions).
-Vulnerabilities go to security@ghost.tools. Maintainers decide by consensus; changes to the
+Vulnerabilities go to pruthvirajsabale2024.ainds@mmcoe.edu.in. Maintainers decide by consensus; changes to the
 policy language, tool ABI, audit format or wire protocol need an accepted RFC first.
 
 ## License

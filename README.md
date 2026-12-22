@@ -1,5 +1,3 @@
-<img src="docs/assets/logo.svg" alt="GHOST" width="100%">
-
 <p align="center">
   <img src="docs/assets/hero.svg" alt="GHOST: a goal passes through the planner, policy, sandbox and audit log; a router tries local providers first" width="100%">
 </p>

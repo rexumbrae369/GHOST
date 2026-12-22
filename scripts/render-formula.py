@@ -12,7 +12,7 @@ import sys
 
 TEMPLATE = '''class Ghost < Formula
   desc "Plans, policy and a sandbox for model-driven tool use, with a tamper-evident audit log"
-  homepage "https://ghost.tools"
+  homepage "https://github.com/rexumbrae369/GHOST"
   version "{version}"
   license "Apache-2.0"
 

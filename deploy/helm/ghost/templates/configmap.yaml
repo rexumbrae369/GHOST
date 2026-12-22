@@ -1,0 +1,12 @@
+{{- include "ghost.guard" . -}}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "ghost.fullname" . }}
+  labels:
+    {{- include "ghost.labels" . | nindent 4 }}
+data:
+  ghost.toml: |
+    {{- .Values.core.config | nindent 4 }}
+  policy.json: |
+    {{- .Values.core.policy | toJson | nindent 4 }}

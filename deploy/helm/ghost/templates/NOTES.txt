@@ -1,0 +1,12 @@
+GHOST {{ .Chart.AppVersion }} installed as {{ include "ghost.fullname" . }}.
+
+Metrics and health:
+  kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "ghost.fullname" . }} {{ .Values.core.metricsPort }}
+  curl -s localhost:{{ .Values.core.metricsPort }}/healthz
+
+Verify the sandbox layers on this node's kernel:
+  kubectl -n {{ .Release.Namespace }} exec deploy/{{ include "ghost.fullname" . }} -c core -- ghost doctor
+{{- if not .Values.persistence.enabled }}
+
+The audit log is on an emptyDir and goes away with the pod. Set persistence.enabled=true to keep it.
+{{- end }}

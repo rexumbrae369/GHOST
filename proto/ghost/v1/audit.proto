@@ -1,0 +1,30 @@
+syntax = "proto3";
+
+package ghost.v1;
+
+option go_package = "github.com/ghost-tools/ghost/gen/go/ghost/v1;ghostv1";
+
+// One record of the hash-chained audit log. See docs/adr/0007-hash-chained-audit-log.md.
+message AuditRecord {
+  uint64 seq = 1;
+  uint64 ts_unix_ms = 2;
+  string prev_hash = 3;
+  string hash = 4;
+  // Compact JSON of the event. Hashed as written; consumers must not re-encode it.
+  string event_json = 5;
+}
+
+message VerifyAuditRequest {}
+
+message VerifyAuditResponse {
+  bool valid = 1;
+  uint64 records = 2;
+  string head = 3;
+  // Set when valid is false.
+  uint64 first_bad_seq = 4;
+  string reason = 5;
+}
+
+service AuditService {
+  rpc Verify(VerifyAuditRequest) returns (VerifyAuditResponse);
+}

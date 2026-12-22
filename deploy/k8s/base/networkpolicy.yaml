@@ -1,0 +1,27 @@
+# Ingress only to the metrics port, from namespaces labeled for monitoring. Egress only to cluster DNS.
+# Needs a CNI that enforces NetworkPolicy (Calico, Cilium); kind's default CNI accepts and ignores it.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: ghost
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: ghost
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              ghost.tools/scrape: "true"
+      ports:
+        - { protocol: TCP, port: 9464 }
+  egress:
+    - to:
+        - namespaceSelector: {}
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - { protocol: UDP, port: 53 }
+        - { protocol: TCP, port: 53 }

@@ -1,0 +1,18 @@
+[audit]
+fsync = true
+
+[limits]
+max_tokens = 8192
+max_wall_ms = 30000
+max_tool_calls = 16
+
+[shell]
+enabled = false
+allow = []
+write_paths = []
+
+[wasm]
+modules_dir = "wasm"
+
+[provider]
+default = "mock"

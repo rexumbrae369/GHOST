@@ -1,0 +1,16 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: ghost-staging
+resources:
+  - namespace.yaml
+  - ../../base
+  - pvc.yaml
+patches:
+  - target: { kind: Deployment, name: ghost }
+    patch: |-
+      - op: replace
+        path: /spec/template/spec/volumes/0
+        value:
+          name: state
+          persistentVolumeClaim:
+            claimName: ghost-state

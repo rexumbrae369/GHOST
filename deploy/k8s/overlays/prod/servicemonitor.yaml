@@ -1,0 +1,13 @@
+# Needs the Prometheus Operator CRDs. Remove this resource if you scrape another way.
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: ghost
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: ghost
+  endpoints:
+    - port: metrics
+      path: /metrics
+      interval: 15s

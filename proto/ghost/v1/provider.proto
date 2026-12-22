@@ -1,0 +1,48 @@
+syntax = "proto3";
+
+package ghost.v1;
+
+import "ghost/v1/plan.proto";
+
+option go_package = "github.com/ghost-tools/ghost/gen/go/ghost/v1;ghostv1";
+
+message ChatMessage {
+  // system | user | assistant
+  string role = 1;
+  string content = 2;
+}
+
+message CompleteRequest {
+  repeated ChatMessage messages = 1;
+  optional uint64 seed = 2;
+  uint32 max_tokens = 3;
+  Privacy privacy = 4;
+  // JSON Schema for providers with a JSON mode. Empty means none.
+  string response_schema_json = 5;
+  string run_id = 6;
+  string tenant = 7;
+  // Cost ceiling for this call in micro-dollars. 0 means unlimited.
+  uint64 max_cost_micros = 8;
+}
+
+message CompleteResponse {
+  string text = 1;
+  uint32 prompt_tokens = 2;
+  uint32 completion_tokens = 3;
+  string provider = 4;
+  string model = 5;
+  // Why the router picked this provider: policy id, rule id, cost estimate.
+  RoutingDecision routing = 6;
+}
+
+message RoutingDecision {
+  string policy_id = 1;
+  string rule_id = 2;
+  uint64 cost_estimate_micros = 3;
+  repeated string fallbacks_tried = 4;
+}
+
+// Served by ghost-providers (Go). The Rust core is the client.
+service ProviderService {
+  rpc Complete(CompleteRequest) returns (CompleteResponse);
+}

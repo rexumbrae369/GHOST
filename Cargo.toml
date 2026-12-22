@@ -13,7 +13,7 @@ version = "0.4.2"
 edition = "2021"
 license = "Apache-2.0"
 repository = "https://github.com/ghost-tools/ghost"
-homepage = "https://ghost.tools"
+homepage = "https://github.com/rexumbrae369/GHOST"
 rust-version = "1.88"
 
 [workspace.lints.rust]

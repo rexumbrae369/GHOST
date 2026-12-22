@@ -1,7 +1,7 @@
 # RFC-0002: WASM tool ABI v2
 
 - Status: in review
-- Author: Tomasz Wieczorek
+- Author: Pruthviraj Sabale
 - Created: 2026-12-19
 - Discussion: #312
 - Supersedes: the v1 ABI in `crates/ghost-sandbox/wit/ghost-tool.wit`

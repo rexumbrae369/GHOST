@@ -5,14 +5,14 @@ type: application
 version: 0.4.2
 appVersion: "0.4.2"
 kubeVersion: ">=1.27.0-0"
-home: https://ghost.tools
+home: https://github.com/rexumbrae369/GHOST
 sources:
-  - https://github.com/ghost-tools/ghost
+  - https://github.com/rexumbrae369/GHOST
 maintainers:
-  - name: Priya Raman
-    email: priya@ghost.tools
-  - name: Tomasz Wieczorek
-    email: tomasz@ghost.tools
+  - name: GHOST KING
+    email: pruthvirajsabale2024.ainds@mmcoe.edu.in
+  - name: Pruthviraj Sabale
+    email: pruthvirajsabale2024.ainds@mmcoe.edu.in
 keywords: [ai, sandbox, orchestration, planner]
 annotations:
   artifacthub.io/license: Apache-2.0

@@ -1,0 +1,39 @@
+syntax = "proto3";
+
+package ghost.v1;
+
+option go_package = "github.com/ghost-tools/ghost/gen/go/ghost/v1;ghostv1";
+
+enum Risk {
+  RISK_UNSPECIFIED = 0;
+  RISK_LOW = 1;
+  RISK_MEDIUM = 2;
+  RISK_HIGH = 3;
+}
+
+enum Privacy {
+  PRIVACY_UNSPECIFIED = 0;
+  PRIVACY_PUBLIC = 1;
+  PRIVACY_SENSITIVE = 2;
+  PRIVACY_SECRET = 3;
+}
+
+message Budget {
+  uint32 max_tokens = 1;
+  uint64 max_wall_ms = 2;
+  uint32 max_tool_calls = 3;
+}
+
+message Step {
+  string id = 1;
+  string tool = 2;
+  // JSON-encoded arguments, validated against the tool's schema in the Rust core.
+  string args_json = 3;
+  string rationale = 4;
+}
+
+message Plan {
+  string plan_id = 1;
+  string goal = 2;
+  repeated Step steps = 3;
+}

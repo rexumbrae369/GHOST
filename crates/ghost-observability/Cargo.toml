@@ -1,0 +1,38 @@
+[package]
+name = "ghost-observability"
+description = "GHOST observability: JSON logs with a redaction layer, Prometheus metrics, optional OTLP traces"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+default = []
+# OTLP trace export. Off by default so the CLI stays small; release builds turn it on.
+otlp = ["dep:opentelemetry", "dep:opentelemetry_sdk", "dep:opentelemetry-otlp", "dep:tracing-opentelemetry"]
+
+[dependencies]
+ghost-core = { version = "0.4.2", path = "../ghost-core" }
+prometheus = { version = "0.14", default-features = false }
+serde_json = "1.0.157"
+thiserror = "2.0.21"
+tokio = { version = "1.54.2", features = ["rt", "net", "io-util", "sync", "macros", "time"] }
+tracing = "0.1.45"
+tracing-subscriber = { version = "0.3", default-features = false, features = ["registry", "std", "env-filter", "fmt"] }
+opentelemetry = { version = "0.31", optional = true }
+opentelemetry_sdk = { version = "0.31", optional = true, features = ["rt-tokio"] }
+opentelemetry-otlp = { version = "0.31", optional = true, default-features = false, features = ["grpc-tonic", "trace"] }
+tracing-opentelemetry = { version = "0.32", optional = true }
+
+[dev-dependencies]
+tokio = { version = "1.54.2", features = ["rt-multi-thread", "macros", "time", "net", "io-util"] }
+tracing-subscriber = "0.3"
+criterion = { version = "0.5", default-features = false }
+
+[[bench]]
+name = "scrub"
+harness = false

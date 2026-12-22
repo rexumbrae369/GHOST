@@ -1,0 +1,1 @@
+{"read_paths": ["/usr"], "write_paths": [], "net": {"mode": "none"}, "allow_fork": false, "rlimits": {"cpu_secs": 10, "address_space_bytes": 1073741824, "open_files": 64, "file_size_bytes": 16777216, "processes": 64}, "layers": {"landlock": true, "seccomp": true, "rlimits": true}, "require_landlock": true, "env": {}}

@@ -1,0 +1,8 @@
+package ghost:tool@0.1.0;
+
+/// A WASM tool is a component that exports `run`. It imports nothing.
+/// No filesystem, no sockets, no clocks, no randomness: if a tool needs a capability,
+/// the host has to grant it by adding an import to this world (see RFC-0003).
+world tool {
+  export run: func(input: string) -> result<string, string>;
+}

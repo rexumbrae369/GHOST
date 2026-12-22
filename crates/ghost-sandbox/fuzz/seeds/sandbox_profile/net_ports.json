@@ -1,0 +1,1 @@
+{"read_paths": [], "write_paths": ["/tmp"], "net": {"mode": "connect_ports", "ports": [443]}, "allow_fork": true, "rlimits": {"cpu_secs": null, "address_space_bytes": null, "open_files": null, "file_size_bytes": null, "processes": null}, "layers": {"landlock": true, "seccomp": true, "rlimits": false}, "require_landlock": false, "env": {"A": "b"}}

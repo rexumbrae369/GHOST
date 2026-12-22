@@ -32,7 +32,7 @@ jobs:
         run: python3 scripts/changelog-section.py "${{ steps.v.outputs.version }}" > notes.md
       - name: Vendored protos match the source of truth
         run: diff -r proto/ghost crates/ghost-ipc/proto/ghost
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: release-notes
           path: notes.md
@@ -68,7 +68,7 @@ jobs:
         run: |
           export SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)"
           scripts/package.sh "${{ matrix.target }}" "${{ needs.verify.outputs.version }}" target/release dist
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: archive-${{ matrix.arch }}
           path: dist/*
@@ -90,7 +90,7 @@ jobs:
         run: |
           sha256sum -- *.tar.gz > SHA256SUMS
           echo "subjects=$(base64 -w0 < SHA256SUMS)" >> "$GITHUB_OUTPUT"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: sha256sums
           path: dist/SHA256SUMS
@@ -139,7 +139,7 @@ jobs:
             cosign sign-blob --yes --bundle "$f.sigstore.json" "$f"
             cosign attest-blob --yes --type spdxjson --predicate "$sbom" --bundle "$f.sbom.sigstore.json" "$f"
           done
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: signatures
           path: |
@@ -170,7 +170,7 @@ jobs:
               goreleaser/nfpm:v2.41.3 package -f packaging/nfpm.yaml -p "$fmt" -t /w/out/
           done
           ls -l out
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: packages-${{ matrix.arch }}
           path: out/*
@@ -289,7 +289,7 @@ jobs:
           set -euo pipefail
           for f in dist/*.tar.gz; do cosign sign-blob --yes --bundle "$f.sigstore.json" "$f"; done
       - if: steps.has.outputs.go == 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: go-services
           path: |

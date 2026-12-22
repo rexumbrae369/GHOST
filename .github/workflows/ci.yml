@@ -61,7 +61,7 @@ jobs:
           tool: cargo-llvm-cov,cargo-nextest
       - run: cargo build --workspace --locked
       - run: cargo llvm-cov nextest --workspace --locked --fail-under-lines "$RUST_COVERAGE_MIN" --lcov --output-path lcov.info
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: rust-lcov
           path: lcov.info
@@ -172,7 +172,7 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
           outputs: type=docker,dest=/tmp/ghost-image.tar
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: ghost-image
           path: /tmp/ghost-image.tar

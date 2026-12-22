@@ -1,0 +1,55 @@
+# Go services: gateway, admin, operator. The release workflow runs this only when go.work exists
+# (the services are tracked in #231). It needs the services' module paths below to match go.work.
+version: 2
+project_name: ghost-services
+
+before:
+  hooks:
+    - go mod download
+
+builds:
+  - id: ghost-gateway
+    dir: services/ghost-gateway
+    main: ./cmd/ghost-gateway
+    binary: ghost-gateway
+    env: [CGO_ENABLED=0]
+    goos: [linux]
+    goarch: [amd64, arm64]
+    flags: [-trimpath]
+    ldflags: ["-s -w -X main.version={{ .Version }} -X main.commit={{ .ShortCommit }}"]
+    mod_timestamp: "{{ .CommitTimestamp }}"
+  - id: ghost-admin
+    dir: services/ghost-admin
+    main: ./cmd/ghost-admin
+    binary: ghost-admin
+    env: [CGO_ENABLED=0]
+    goos: [linux]
+    goarch: [amd64, arm64]
+    flags: [-trimpath]
+    ldflags: ["-s -w -X main.version={{ .Version }} -X main.commit={{ .ShortCommit }}"]
+    mod_timestamp: "{{ .CommitTimestamp }}"
+  - id: ghost-operator
+    dir: services/ghost-operator
+    main: ./cmd/ghost-operator
+    binary: ghost-operator
+    env: [CGO_ENABLED=0]
+    goos: [linux]
+    goarch: [amd64, arm64]
+    flags: [-trimpath]
+    ldflags: ["-s -w -X main.version={{ .Version }} -X main.commit={{ .ShortCommit }}"]
+    mod_timestamp: "{{ .CommitTimestamp }}"
+
+archives:
+  - id: services
+    formats: [tar.gz]
+    name_template: "ghost-services-{{ .Version }}-{{ .Os }}-{{ .Arch }}"
+    files: [LICENSE]
+
+checksum:
+  name_template: "ghost-services-{{ .Version }}-checksums.txt"
+
+# The workflow signs with cosign (keyless) after goreleaser runs; goreleaser doesn't publish.
+release:
+  disable: true
+changelog:
+  disable: true

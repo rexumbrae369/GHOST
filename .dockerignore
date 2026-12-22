@@ -1,0 +1,12 @@
+.git
+.github
+.dev
+target
+**/target
+**/fuzz/corpus
+**/fuzz/artifacts
+docs
+deploy
+tests
+.env
+*.sock

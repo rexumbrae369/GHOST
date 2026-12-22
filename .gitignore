@@ -1,0 +1,9 @@
+/target
+**/target
+*.proptest-regressions
+.env
+*.sock
+/gen
+# cargo-fuzz working state. Curated inputs live in fuzz/seeds and are checked in.
+**/fuzz/corpus/
+**/fuzz/artifacts/

@@ -1,0 +1,27 @@
+# syntax=docker/dockerfile:1.7
+# Release image: packages the binaries the release workflow already built and signed, so the image
+# and the tarballs contain the same bytes. Build context is `dist/<arch>/` with the three binaries
+# for linux/amd64 and linux/arm64. For a from-source image, use the Dockerfile at the repo root.
+
+FROM --platform=$BUILDPLATFORM debian:bookworm-slim AS rootfs
+RUN mkdir -p /rootfs/var/lib/ghost /rootfs/run/ghost && chown -R 65532:65532 /rootfs
+
+FROM gcr.io/distroless/cc-debian12:nonroot
+ARG TARGETARCH
+ARG VERSION
+ARG REVISION
+COPY --chmod=0755 dist/${TARGETARCH}/ghost /usr/local/bin/ghost
+COPY --chmod=0755 dist/${TARGETARCH}/ghost-sandbox-exec /usr/local/bin/ghost-sandbox-exec
+COPY --chmod=0755 dist/${TARGETARCH}/ghost-sandbox-probe /usr/local/bin/ghost-sandbox-probe
+COPY --from=rootfs --chown=65532:65532 /rootfs/ /
+LABEL org.opencontainers.image.title="ghost" \
+      org.opencontainers.image.description="GHOST data plane" \
+      org.opencontainers.image.source="https://github.com/ghost-tools/ghost" \
+      org.opencontainers.image.licenses="Apache-2.0" \
+      org.opencontainers.image.version="${VERSION}" \
+      org.opencontainers.image.revision="${REVISION}"
+ENV GHOST_HOME=/var/lib/ghost
+USER 65532:65532
+EXPOSE 9464
+ENTRYPOINT ["/usr/local/bin/ghost"]
+CMD ["serve", "--socket", "/run/ghost/ghost.sock", "--metrics-addr", "0.0.0.0:9464"]

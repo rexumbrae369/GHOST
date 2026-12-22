@@ -1,0 +1,160 @@
+Remaining work for GHOST 0.4.2
+
+Everything below is open. Hour figures are estimates for one engineer who knows the codebase, not measurements.
+Tracking issue for the Go half: #231.
+
+Commands assume the repo root. Rust commands need a stable toolchain:
+  export RUSTUP_TOOLCHAIN=stable   (only if 1.88.0 can't be installed on your machine)
+
+
+1. Measure Rust coverage (estimate: 1 to 2 hours)
+
+Why: ci.yml enforces RUST_COVERAGE_MIN=85, but the number has never been measured.
+
+Steps:
+  cargo install cargo-llvm-cov --locked
+  rustup component add llvm-tools-preview
+  cargo llvm-cov nextest --workspace --locked --summary-only
+Read the TOTAL line and each crate's line percentage.
+
+Done when: the total is at least 85. If it's lower, add tests for the files with the lowest
+coverage (the summary lists them), or lower RUST_COVERAGE_MIN in .github/workflows/ci.yml and
+say why in the commit message.
+
+
+2. Run the ghost-cli bench (estimate: 30 minutes, mostly build time)
+
+Steps:
+  cargo bench -p ghost-cli --bench cli
+Add the two medians (`ghost --version`, `ghost run`) to the component table in
+docs/benchmarks.md, keeping the table format.
+
+Done when: docs/benchmarks.md has both rows and `python3 scripts/check-docs.py` reports 0 findings.
+
+
+3. Rerun benchmarks on real hardware (estimate: 1 hour)
+
+The published numbers come from a 2 vCPU cloud VM. Run on the machine you want to quote:
+  cargo bench -p ghost-core --bench latency
+  cargo bench --workspace
+Run each three times, take the middle run, replace the tables and the hardware footnote in
+docs/benchmarks.md and the README benchmark table.
+
+Done when: the footnote names the real CPU, core count, RAM, kernel and rustc version.
+
+
+4. Go control plane (estimate: 3 to 5 days)
+
+Blocked in the original environment by a 403 from proxy.golang.org. On a machine with normal
+network access:
+
+  go version                       (1.24 or newer)
+  go install github.com/bufbuild/buf/cmd/buf@v1.47.2
+  go install github.com/golangci/golangci-lint/cmd/golangci-lint@latest
+
+Create the workspace:
+  go work init
+  services/gateway    HTTP and SSE front end, talks to ghost-core over the Unix socket
+  services/providers  model provider router (Ollama, OpenAI-compatible, Anthropic)
+  services/admin      approvals and audit browsing API
+  services/operator   Kubernetes operator for the GhostRun resource
+Then `go work use ./services/...`.
+
+Protobuf: the contract is in proto/ghost/v1. Add buf.yaml and buf.gen.yaml at the repo root,
+generate Go code into services/internal/gen, and run:
+  buf lint
+  buf breaking --against '.git#branch=main'
+Keep crates/ghost-ipc/proto in sync with `just proto-sync`; CI fails if they differ.
+
+Each service needs: a main.go, graceful shutdown on SIGTERM, JSON logs with the same redaction
+rules as the Rust side, a /metrics endpoint with the ghost_ prefix, and tests.
+
+Checks that must pass:
+  go vet ./...
+  golangci-lint run
+  go test -race -cover ./...        (CI floor is 80 percent, GO_COVERAGE_MIN)
+
+Done when: the Go jobs in .github/workflows/ci.yml run instead of skipping. They skip while
+go.work is absent.
+
+
+5. End-to-end and load tests (estimate: 1 to 2 days, after step 4)
+
+  tests/e2e   start ghost-core and the gateway, run a plan through the HTTP API, assert the
+              audit chain with `ghost audit verify`.
+  tests/load  k6 script against the gateway. Install k6, then:
+                k6 run tests/load/run.js
+              Record p50 and p99 and compare them with the SLO table in docs/benchmarks.md.
+
+Done when: both run in nightly.yml and the measured load numbers replace the "needs the Go
+router" notes in docs/benchmarks.md.
+
+
+6. Validate deployment files with the real tools (estimate: 3 hours)
+
+Install helm, kubectl, kind, terraform and docker, then:
+  helm lint deploy/helm/ghost
+  helm template ghost deploy/helm/ghost > /dev/null
+  kubectl kustomize deploy/k8s/overlays/prod > /dev/null
+  kind create cluster && kubectl apply -k deploy/k8s/overlays/dev
+  terraform -chdir=deploy/terraform/modules/ghost init -backend=false && terraform -chdir=deploy/terraform/modules/ghost validate
+  docker build -t ghost:local .
+  docker run --rm ghost:local --version
+  trivy image ghost:local
+Only a stand-in renderer and schema checks were used for the manifests so far.
+
+Done when: every command exits 0 and Trivy shows no fixable high or critical findings.
+
+
+7. Replace placeholders (estimate: 1 hour)
+
+These values are stand-ins and must be replaced before publishing:
+  Issue numbers: #142, #231, #276, #312, #318, #344, #352, #361, #376, #377, #389,
+                 #394 to #397, #402, #403. Open real issues and update the references:
+                 grep -rn "#[0-9]\{3\}" README.md docs CHANGELOG.md
+  People and mail: maintainers Priya Raman and Tomasz Wieczorek, and the security@, conduct@,
+                 priya@ and tomasz@ addresses at ghost.tools (CODEOWNERS, SECURITY.md,
+                 CODE_OF_CONDUCT.md, CONTRIBUTING.md).
+  Names:         the ghost-tools GitHub org, the ghost.tools domain, ghost-tools/homebrew-tap.
+  Secrets:       HOMEBREW_TAP_TOKEN, CARGO_REGISTRY_TOKEN, DOCKERHUB_USERNAME,
+                 DOCKERHUB_TOKEN and the DOCKERHUB_REPO variable.
+  SECURITY.md:   add a PGP fingerprint after you generate a key (gpg --full-generate-key).
+
+Done when: `grep -rn "ghost.tools\|ghost-tools\|Priya\|Tomasz" .` shows only values you chose.
+
+
+8. First release (estimate: 2 hours, plus waiting for CI)
+
+The release workflow has never run, and its action versions were pinned from memory.
+  1. git init, commit, push to the real repository, and let ci.yml pass.
+  2. Check that every `uses:` version in .github/workflows/*.yml exists.
+  3. Make sure the CHANGELOG has a section for the version you tag.
+  4. just release v0.4.2        (checks the CHANGELOG and signs the tag)
+  5. After the workflow finishes, verify the artifacts as described in docs/security.md:
+       cosign verify-blob, slsa-verifier verify-artifact, cosign verify for the image.
+The SLSA, crates.io and Go module badges and the install lines in the README are true only
+after this step.
+
+Done when: the verify commands in docs/security.md succeed against the published assets.
+
+
+9. Items deliberately not built (each needs its own decision)
+
+  vendors/zig-seccomp   ships only if a benchmark shows a gain over the Rust filter (#361).
+  tests/chaos           chaos-mesh experiments; recovery times must be measured before they
+                        are documented.
+  Postgres and NATS     adapters described in the ADRs (#318, #344).
+  http.fetch tool       #352.
+  Exemplars, dispatch histogram, apt and rpm repositories   #377, #276, #403.
+  Fuzz targets for the Executor, EventBus and Approver implementations.
+
+
+10. Final check before announcing (estimate: 30 minutes)
+
+  cargo fmt --check
+  cargo clippy --workspace --all-targets --locked -- -D warnings
+  cargo nextest run --workspace --locked        (155 tests at the time of writing)
+  cargo deny check
+  python3 scripts/check-docs.py
+  grep -ri "cutting-edge\|seamless\|revolutionary\|let's dive\|welcome to" README.md docs/
+The last grep must print nothing.

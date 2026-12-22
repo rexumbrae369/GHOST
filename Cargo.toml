@@ -1,0 +1,33 @@
+[workspace]
+resolver = "3"
+members = [
+  "crates/ghost-core",
+  "crates/ghost-sandbox",
+  "crates/ghost-ipc",
+  "crates/ghost-observability",
+  "crates/ghost-cli",
+]
+
+[workspace.package]
+version = "0.4.2"
+edition = "2021"
+license = "Apache-2.0"
+repository = "https://github.com/ghost-tools/ghost"
+homepage = "https://ghost.tools"
+rust-version = "1.88"
+
+[workspace.lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+missing_debug_implementations = "warn"
+
+[workspace.lints.clippy]
+unwrap_used = "warn"
+expect_used = "warn"
+dbg_macro = "deny"
+todo = "deny"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+panic = "abort"
+strip = "symbols"

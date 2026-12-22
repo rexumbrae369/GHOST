@@ -1,0 +1,47 @@
+# Single-node GHOST: the Rust data plane, plus the Go gateway under the `gateway` profile.
+# Defaults (mock provider, baseline policy) apply until you put ghost.toml and policy.json in the state volume.
+#   docker compose up                    core only
+#   docker compose --profile gateway up  core and gateway
+name: ghost
+
+x-hardening: &hardening
+  read_only: true
+  cap_drop: [ALL]
+  security_opt:
+    - no-new-privileges:true
+  user: "65532:65532"
+
+services:
+  core:
+    image: ghcr.io/ghost-tools/ghost:${GHOST_VERSION:-0.4.2}
+    <<: *hardening
+    command: ["serve", "--socket", "/run/ghost/ghost.sock", "--metrics-addr", "0.0.0.0:9464", "--log", "${GHOST_LOG:-info}"]
+    environment:
+      GHOST_HOME: /var/lib/ghost
+    volumes:
+      - state:/var/lib/ghost
+      - socket:/run/ghost
+    ports:
+      - "127.0.0.1:9464:9464"
+    stop_grace_period: 15s
+
+  gateway:
+    profiles: ["gateway"]
+    image: ghcr.io/ghost-tools/ghost-gateway:${GHOST_VERSION:-0.4.2}
+    <<: *hardening
+    depends_on: [core]
+    environment:
+      GHOST_SOCKET: /run/ghost/ghost.sock
+      GHOST_LISTEN: 0.0.0.0:8080
+      OLLAMA_URL: ${OLLAMA_URL:-http://host.docker.internal:11434}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+    volumes:
+      - socket:/run/ghost
+    ports:
+      - "127.0.0.1:8080:8080"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+volumes:
+  state: {}
+  socket: {}

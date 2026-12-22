@@ -1,0 +1,63 @@
+---
+source: crates/ghost-core/tests/snapshots.rs
+expression: p.plan_schema()
+---
+{
+  "$defs": {
+    "Step": {
+      "additionalProperties": false,
+      "description": "One tool invocation in a plan.",
+      "properties": {
+        "args": true,
+        "id": {
+          "maxLength": 32,
+          "minLength": 1,
+          "pattern": "^[a-z][a-z0-9_-]*$",
+          "type": "string"
+        },
+        "rationale": {
+          "maxLength": 280,
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "tool": {
+          "maxLength": 64,
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "tool",
+        "args"
+      ],
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "A validated, ordered list of steps.",
+  "properties": {
+    "goal": {
+      "maxLength": 512,
+      "minLength": 1,
+      "type": "string"
+    },
+    "steps": {
+      "items": {
+        "$ref": "#/$defs/Step"
+      },
+      "maxItems": 32,
+      "minItems": 1,
+      "type": "array"
+    }
+  },
+  "required": [
+    "goal",
+    "steps"
+  ],
+  "title": "Plan",
+  "type": "object"
+}

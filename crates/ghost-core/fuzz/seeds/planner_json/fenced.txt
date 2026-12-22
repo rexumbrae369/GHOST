@@ -1,0 +1,3 @@
+```json
+{"goal": "g", "steps": [{"id": "s1", "tool": "workspace.write", "args": {"path": "a.txt", "contents": "x"}}]}
+```

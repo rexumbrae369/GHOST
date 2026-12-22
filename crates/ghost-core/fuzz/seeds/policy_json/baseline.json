@@ -1,0 +1,1 @@
+{"rules": [{"id": "allow-workspace-low", "tool": "workspace.*", "effect": "allow", "max_risk": "low"}, {"id": "approve-wasm", "tool": "wasm.run", "effect": "require_approval", "max_risk": "medium"}]}

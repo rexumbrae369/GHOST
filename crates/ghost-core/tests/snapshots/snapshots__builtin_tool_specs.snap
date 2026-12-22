@@ -1,0 +1,92 @@
+---
+source: crates/ghost-core/tests/snapshots.rs
+expression: "ToolRegistry::with_builtin().specs()"
+---
+[
+  {
+    "name": "calc",
+    "risk": "low",
+    "sandbox": "pure",
+    "schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "expr": {
+          "maxLength": 1024,
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "expr"
+      ],
+      "title": "CalcArgs",
+      "type": "object"
+    }
+  },
+  {
+    "name": "workspace.list",
+    "risk": "low",
+    "sandbox": "jail",
+    "schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "default": ".",
+          "maxLength": 1024,
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "title": "ListArgs",
+      "type": "object"
+    }
+  },
+  {
+    "name": "workspace.read",
+    "risk": "low",
+    "sandbox": "jail",
+    "schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "maxLength": 1024,
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "title": "PathArgs",
+      "type": "object"
+    }
+  },
+  {
+    "name": "workspace.write",
+    "risk": "low",
+    "sandbox": "jail",
+    "schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "contents": {
+          "type": "string"
+        },
+        "path": {
+          "maxLength": 1024,
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "contents"
+      ],
+      "title": "WriteArgs",
+      "type": "object"
+    }
+  }
+]

@@ -26,7 +26,7 @@ tracing = "0.1.45"
 insta = { version = "1.49.0", features = ["json"] }
 proptest = "1.12.0"
 tempfile = "3.27.0"
-criterion = { version = "0.5", default-features = false, features = ["async_tokio"] }
+criterion = { version = "0.8", default-features = false, features = ["async_tokio"] }
 tokio = { version = "1.54.2", features = ["rt-multi-thread", "macros", "sync", "time", "fs", "io-util", "test-util"] }
 
 [[bench]]

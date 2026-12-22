@@ -23,10 +23,10 @@ thiserror = "2.0.21"
 tokio = { version = "1.54.2", features = ["rt", "net", "io-util", "sync", "macros", "time"] }
 tracing = "0.1.45"
 tracing-subscriber = { version = "0.3", default-features = false, features = ["registry", "std", "env-filter", "fmt"] }
-opentelemetry = { version = "0.31", optional = true }
-opentelemetry_sdk = { version = "0.31", optional = true, features = ["rt-tokio"] }
-opentelemetry-otlp = { version = "0.31", optional = true, default-features = false, features = ["grpc-tonic", "trace"] }
-tracing-opentelemetry = { version = "0.32", optional = true }
+opentelemetry = { version = "0.33", optional = true }
+opentelemetry_sdk = { version = "0.33", optional = true, features = ["rt-tokio"] }
+opentelemetry-otlp = { version = "0.33", optional = true, default-features = false, features = ["grpc-tonic", "trace"] }
+tracing-opentelemetry = { version = "0.34", optional = true }
 
 [dev-dependencies]
 tokio = { version = "1.54.2", features = ["rt-multi-thread", "macros", "time", "net", "io-util"] }

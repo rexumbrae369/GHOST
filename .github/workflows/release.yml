@@ -274,7 +274,7 @@ jobs:
       - id: has
         run: if [ -f go.work ]; then echo go=true >> "$GITHUB_OUTPUT"; else echo "no go.work in this checkout; skipping Go services"; fi
       - if: steps.has.outputs.go == 'true'
-        uses: actions/setup-go@v5
+        uses: actions/setup-go@v7
         with:
           go-version-file: go.work
       - if: steps.has.outputs.go == 'true'

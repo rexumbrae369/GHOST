@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1.7
 
 # Build stage. 1.88 is the workspace MSRV (see rust-toolchain.toml).
-FROM rust:1.88-bookworm AS build
+FROM rust:1.99-bookworm AS build
 WORKDIR /src
 ENV CARGO_TERM_COLOR=never
 COPY Cargo.toml Cargo.lock rust-toolchain.toml clippy.toml rustfmt.toml ./

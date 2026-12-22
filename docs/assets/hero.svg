@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" width="1200" height="320" role="img" aria-labelledby="t d">
+  <title id="t">GHOST</title>
+  <desc id="d">A goal flows through the planner, policy, sandbox and audit log. A router sends model calls to a local provider first and to a cloud provider only when a workspace opts in.</desc>
+  <style>
+    .word { font: 700 76px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: 6px; }
+    .sub { font: 400 16px system-ui, -apple-system, "Segoe UI", sans-serif; }
+    .node { stroke-width: 1.5; }
+    .label { font: 600 15px system-ui, -apple-system, "Segoe UI", sans-serif; text-anchor: middle; }
+    .note { font: 400 12px system-ui, -apple-system, "Segoe UI", sans-serif; text-anchor: middle; }
+    .edge { stroke-width: 1.5; fill: none; }
+    .edge.dash { stroke-dasharray: 5 5; }
+    .tag-local, .tag-cloud { font: 600 12px system-ui, sans-serif; text-anchor: middle; }
+    .bg { fill: #ffffff; }
+    .word { fill: #1b1f24; }
+    .sub, .note { fill: #57606a; }
+    .node { fill: #f6f8fa; stroke: #d0d7de; }
+    .label { fill: #1b1f24; }
+    .edge { stroke: #8c959f; }
+    .pulse { fill: #0969da; }
+    .pulse.local, .tag-local { fill: #1a7f37; }
+    .pulse.cloud, .tag-cloud { fill: #9a6700; }
+    @media (prefers-color-scheme: dark) {
+    .bg { fill: #0d1117; }
+    .word { fill: #e6edf3; }
+    .sub, .note { fill: #9198a1; }
+    .node { fill: #161b22; stroke: #30363d; }
+    .label { fill: #e6edf3; }
+    .edge { stroke: #6e7681; }
+    .pulse { fill: #58a6ff; }
+    .pulse.local, .tag-local { fill: #3fb950; }
+    .pulse.cloud, .tag-cloud { fill: #d29922; }
+    }
+  </style>
+  <rect class="bg" width="1200" height="320"/>
+
+  <text class="word" x="56" y="150">GHOST</text>
+  <text class="sub" x="60" y="184">Generative Hybrid Operating System Toolkit</text>
+  <text class="sub" x="60" y="210">Rust data plane · Go control plane</text>
+
+  <!-- main path: planner → policy → sandbox → audit -->
+  <path id="main" class="edge" d="M 470 110 H 1130"/>
+  <text class="note" x="490" y="154">JSON Schema, 1 retry</text>
+  <text class="note" x="680" y="154">deny by default</text>
+  <text class="note" x="880" y="154">Landlock · seccomp · wasmtime</text>
+  <text class="note" x="1080" y="154">SHA-256 chain</text>
+
+  <!-- redraw nodes over the line so the line only shows between them -->
+  <g>
+    <rect class="node" x="430" y="86" width="120" height="48" rx="8"/><text class="label" x="490" y="115">planner</text>
+    <rect class="node" x="620" y="86" width="120" height="48" rx="8"/><text class="label" x="680" y="115">policy</text>
+    <rect class="node" x="810" y="86" width="140" height="48" rx="8"/><text class="label" x="880" y="115">sandbox</text>
+    <rect class="node" x="1020" y="86" width="120" height="48" rx="8"/><text class="label" x="1080" y="115">audit log</text>
+  </g>
+
+  <circle class="pulse" r="5" opacity="0">
+    <animateMotion dur="5s" repeatCount="indefinite" path="M 430 110 H 1140" keyTimes="0;1" keySplines="0.4 0 0.6 1" calcMode="spline"/>
+    <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.08;0.92;1" dur="5s" repeatCount="indefinite"/>
+  </circle>
+
+  <!-- routing: planner → router → local first, cloud only on opt-in -->
+  <path class="edge" d="M 490 134 V 214"/>
+  <rect class="node" x="430" y="214" width="120" height="48" rx="8"/><text class="label" x="490" y="243">router</text>
+  <text class="note" x="474" y="282">privacy · cost · fallback</text>
+
+  <path id="toLocal" class="edge" d="M 550 238 H 760"/>
+  <rect class="node" x="760" y="214" width="150" height="48" rx="8"/><text class="label" x="835" y="243">local provider</text>
+  <text class="tag-local" x="835" y="202">tried first</text>
+
+  <path id="toCloud" class="edge dash" d="M 910 238 H 1010"/>
+  <path class="edge dash" d="M 545 262 V 304 H 1085 V 262"/>
+  <rect class="node" x="1010" y="214" width="150" height="48" rx="8" style="stroke-dasharray:5 4"/><text class="label" x="1085" y="243">cloud provider</text>
+  <text class="tag-cloud" x="1085" y="202">only on opt-in</text>
+
+  <circle class="pulse local" r="4.5" opacity="0">
+    <animateMotion dur="3s" begin="1s" repeatCount="indefinite" path="M 550 238 H 760"/>
+    <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.1;0.9;1" dur="3s" begin="1s" repeatCount="indefinite"/>
+  </circle>
+  <circle class="pulse cloud" r="4.5" opacity="0">
+    <animateMotion dur="3s" begin="2.5s" repeatCount="indefinite" path="M 545 262 V 304 H 1085 V 262"/>
+    <animate attributeName="opacity" values="0;0.5;0.5;0" keyTimes="0;0.1;0.9;1" dur="3s" begin="2.5s" repeatCount="indefinite"/>
+  </circle>
+</svg>

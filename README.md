@@ -210,6 +210,6 @@ policy language, tool ABI, audit format or wire protocol need an accepted RFC fi
 GHOST is Apache-2.0. No third-party audit has been done; the escape and tamper tests that stand in
 for one are listed in [docs/security.md](docs/security.md).
 
-<p align="center">
+<p align="left">
   Made with ❤️ and a little bit of <b>Pruthvi's brain</b> 🧠
 </p>

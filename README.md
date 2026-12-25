@@ -12,11 +12,13 @@
   <a href="docs/security.md#supply-chain"><img alt="SLSA level 3" src="https://slsa.dev/images/gh-badge-level3.svg"></a>
 </p>
 
-<p align="center">
+<details align="center">
+  <summary><b>⚡ CLICK HERE • Fun Fact: GHOST was this before the idea changed...</b></summary>
+  <br>
   <a href="https://workers.dev" target="_blank">
-    <img src="https://vercel.app⚡%20CLICK%20HERE%20•%20Fun%20Fact:%20GHOST%20was%20this%20before%20the%20idea%20changed&fontSize=15&fontColor=ffffff&animation=twinkling&fontAlignY=52" alt="Fun Fact: GHOST" />
+    <img src="https://demolab.com" alt="Explore GHOST" />
   </a>
-</p>
+</details>
 
 GHOST turns a goal into a schema-validated plan, authorizes each step against a deny-by-default
 policy, and runs it under Landlock, seccomp or wasmtime. Every decision lands in a hash-chained log

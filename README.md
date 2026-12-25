@@ -15,8 +15,8 @@
 <p align="center">
   <a href="https://ghost.olzycorp.workers.dev">
     <img
-      alt="CLICK HERE Fun Fact: GHOST was this before the idea changed -- GHOST"
-      src="https://readme-typing-svg.demolab.com?font=Fira+Code&amp;weight=600&amp;size=20&amp;pause=900&amp;color=7C3AED&amp;center=true&amp;vCenter=true&amp;width=920&amp;lines=CLICK+HERE+%F0%9F%91%BB+Fun+Fact%3A+GHOST+was+this+before+the+idea+changed+--+GHOST;Click+to+open+GHOST+%E2%86%92"
+      alt="Fun Fact: GHOST was this before the idea changed -- GHOST"
+      src="https://readme-typing-svg.demolab.com?font=Fira+Code&amp;weight=600&amp;size=20&amp;pause=900&amp;color=7C3AED&amp;center=true&amp;vCenter=true&amp;width=920&amp;lines=Fun+Fact%3A+GHOST+was+this+before+the+idea+changed+--+GHOST;Click+to+open+GHOST+V-1.0+%E2%86%92"
     />
   </a>
 </p>

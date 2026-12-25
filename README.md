@@ -14,7 +14,7 @@
 
 <p align="center">
   <a href="https://workers.dev" target="_blank">
-    <img src="https://demolab.com" alt="CLICK HERE Fun Fact: GHOST was this before the idea changed" />
+    <img src="https://vercel.app⚡%20CLICK%20HERE%20•%20Fun%20Fact:%20GHOST%20was%20this%20before%20the%20idea%20changed&fontSize=15&fontColor=ffffff&animation=twinkling&fontAlignY=52" alt="Fun Fact: GHOST" />
   </a>
 </p>
 

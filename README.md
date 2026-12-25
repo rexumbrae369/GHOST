@@ -14,7 +14,7 @@
 
 <p align="center">
   <a href="https://workers.dev" target="_blank">
-    <img src="https://demolab.com" alt="CLICK HERE Fun Fact: GHOST was this before the idea changed" />
+    <img src="https://vercel.app" alt="Fun Fact: GHOST" />
   </a>
 </p>
 
